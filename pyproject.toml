@@ -22,7 +22,7 @@ description = 'PCSE is a framework for developing and runnning crop simulation m
 readme = "README.rst"
 requires-python = ">=3.9"
 dependencies = [
-    'pydispatcher>=2.0.7',
+    'blinker>=1.6',
    'PyYAML>=5.1',
    'openpyxl>=3.0',
    'requests>=2.0',
