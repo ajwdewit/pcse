@@ -585,20 +585,20 @@ class SNOMIN(SimulationObject):
         WLV_residue = (1 - self._frac_LV_harvested) * k.WLV
         WSO_residue = (1 - self._frac_SO_harvested) * k.WSO
         WST_residue = (1 - self._frac_ST_harvested) * k.WST
-        NamountLV_residue = WLV_residue * k.NamountLV
-        NamountST_residue = WST_residue * k.NamountST
-        NamountSO_residue = WSO_residue * k.NamountSO
+        NamountLV_residue = (1 - self._frac_LV_harvested) * k.NamountLV
+        NamountSO_residue = (1 - self._frac_SO_harvested) * k.NamountSO
+        NamountST_residue = (1 - self._frac_ST_harvested) * k.NamountST
 
         W_residue_shoot = WLV_residue + WSO_residue + WST_residue
         frac_C = self.SoilOrganicNModel.MINIP_C.OM_to_C
         C_residue_shoot  = W_residue_shoot  * frac_C
         Namount_residue_shoot  = max(0.001, NamountLV_residue + NamountST_residue + NamountSO_residue)
-        CN_ratio_shoot = C_residue_shoot / Namount_residue_shoot
+        CN_ratio_shoot = C_residue_shoot/ Namount_residue_shoot
 
-        self._on_APPLY_N_SNOMIN(amount=W_residue_shoot ,
+        self._on_APPLY_N_SNOMIN(amount=W_residue_shoot,
                                 application_depth = self._ploughing_depth,
                                 cnratio=CN_ratio_shoot,
-                                f_orgmat=1.0,
+                                f_orgmat= 1.0,
                                 f_NH4N = 0.,
                                 f_NO3N = 0.,
                                 initial_age = 0.99)
@@ -608,7 +608,7 @@ class SNOMIN(SimulationObject):
         Namount_residue_root = max(0.001, k.NamountRT)
         CN_ratio_root = C_residue_root / Namount_residue_root
 
-        self._on_APPLY_N_SNOMIN(amount=W_residue_root ,
+        self._on_APPLY_N_SNOMIN(amount=W_residue_root,
                                 application_depth = k.RD,
                                 cnratio=CN_ratio_root,
                                 f_orgmat=1.0,
