@@ -63,7 +63,8 @@ class Wofost73(SimulationObject):
     TAGP        Total above-ground Production                      N    |kg ha-1|
     GASST       Total gross assimilation                           N    |kg CH2O ha-1|
     MREST       Total gross maintenance respiration                N    |kg CH2O ha-1|
-    CTRAT       Total crop transpiration                           N    cm
+    CEVST       Total soil evaporation                             N    |cm|
+    CTRAT       Total crop transpiration                           N    |cm|
     HI          Harvest Index (only calculated during              N    -
                 `finalize()`)
     DOF         Date representing the day of finish of the crop    N    -
@@ -121,6 +122,7 @@ class Wofost73(SimulationObject):
         TAGP  = Float(-99.)
         GASST = Float(-99.)
         MREST = Float(-99.)
+        CEVST = Float(-99.) # Soil total evaporation
         CTRAT = Float(-99.) # Crop total transpiration
         HI    = Float(-99.)
         DOF = Instance(datetime.date)
@@ -171,7 +173,7 @@ class Wofost73(SimulationObject):
         self.states = self.StateVariables(kiosk,
                                           publish=["TAGP", "GASST", "MREST", "HI", "STRESSLEVELTRA"],
                                           TAGP=TAGP, GASST=0.0, MREST=0.0, STRESSLEVELTRA=1.0,
-                                          CTRAT=0.0, HI=0.0, LV_REALLOCATED = 0., ST_REALLOCATED = 0.,
+                                          CTRAT=0.0, CEVST = 0.0, HI=0.0, LV_REALLOCATED = 0., ST_REALLOCATED = 0.,
                                           DOF=None, FINISH_TYPE=None)
 
         # Check partitioning of TDWI over plant organs
@@ -308,6 +310,9 @@ class Wofost73(SimulationObject):
         
         # total crop transpiration (CTRAT)
         states.CTRAT += self.kiosk.TRA * delt
+
+        # total soil evaporation
+        states.CEVST += self.kiosk.EVS * delt
 
         # Keep track of amount of reallocated biomass
         states.LV_REALLOCATED += rates.REALLOC_LV * delt
