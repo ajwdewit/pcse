@@ -174,5 +174,5 @@ class N_Soil_Dynamics(SimulationObject):
     def _on_APPLY_N(self, N_amount=None,N_recovery=None):
         r = self.rates
         r.unlock()
-        r.FERT_N_SUPPLY = N_amount * N_recovery
+        r.FERT_N_SUPPLY += N_amount * N_recovery
         r.lock()

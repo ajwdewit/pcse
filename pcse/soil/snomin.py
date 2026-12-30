@@ -555,8 +555,8 @@ class SNOMIN(SimulationObject):
         self._RORGMATAM = np.concatenate((self._RORGMATAM, RORGMAT_am), axis = 0)
         self._RCORGAM = np.concatenate((self._RCORGAM, RCORG_am), axis = 0)
         self._RNORGAM = np.concatenate(( self._RNORGAM, RNORG_am), axis = 0)
-        self._RNH4AM = RNH4_am
-        self._RNO3AM = RNO3_am
+        self._RNH4AM = self._RNH4AM + RNH4_am
+        self._RNO3AM = self._RNO3AM + RNO3_am
 
     def _APPLY_CROP_RESIDUES(self, frac_LV_harvested, frac_ST_harvested, frac_SO_harvested,
                              ploughing_depth):
