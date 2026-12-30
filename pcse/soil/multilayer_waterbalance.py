@@ -524,7 +524,7 @@ class WaterBalanceLayered(SimulationObject):
         RINPRE = RINPRE + r.RIRR + s.SS
         if s.SS > 0.1:
             # with surface storage, infiltration limited by SOPE
-            AVAIL = RINPRE + r.RIRR - r.EVW
+            AVAIL = RINPRE - r.EVW
             RINPRE = min(self.soil_profile.SurfaceConductivity, AVAIL)
 
         # maximum flow at Top Boundary of each layer
