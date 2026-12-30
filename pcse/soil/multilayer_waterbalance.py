@@ -648,8 +648,8 @@ class WaterBalanceLayered(SimulationObject):
                             EqualPotAmount = (Eq1 + Eq2) / 2.0
                             SM1 = (s.WC[il1] - EqualPotAmount) / TSL[il1]
                             SM2 = (s.WC[il2] + EqualPotAmount) / TSL[il2]
-                            PF1 = self.soil_profile[il1].SMfromPF(SM1)
-                            PF2 = self.soil_profile[il2].SMfromPF(SM2)
+                            PF1 = self.soil_profile[il1].PFfromSM(SM1)
+                            PF2 = self.soil_profile[il2].PFfromSM(SM2)
                             if abs(Eq1-Eq2) < self.TinyFlow:
                                 # sufficient accuracy
                                 break
