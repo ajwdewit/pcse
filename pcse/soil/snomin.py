@@ -813,7 +813,7 @@ class SNOMIN(SimulationObject):
                         else:
                             RNH4IN[il] += flow_m_per_d[il] * cNH4[il - 1]
                             RNH4OUT[il-1] += flow_m_per_d[il] * cNH4[il - 1]
-                if flow_m_per_d[len(NH4) - 1] >= 0.:
+                if flow_m_per_d[len(NH4)] >= 0.:
                     RNH4OUT[len(NH4) - 1] += flow_m_per_d[len(NH4)] * cNH4[len(NH4) - 1]
 
                 ## Upward flow
@@ -912,7 +912,7 @@ class SNOMIN(SimulationObject):
                         else:
                             RNO3IN[il] += flow_m_per_d[il] * cNO3[il - 1]
                             RNO3OUT[il-1] += flow_m_per_d[il] * cNO3[il - 1]
-                if flow_m_per_d[len(NO3) - 1] >= 0.:
+                if flow_m_per_d[len(NO3)] >= 0.:
                     RNO3OUT[len(NO3) - 1] += flow_m_per_d[len(NO3)] * cNO3[len(NO3) - 1]
                 else:
                     RNO3OUT[len(NO3) - 1] += 0
