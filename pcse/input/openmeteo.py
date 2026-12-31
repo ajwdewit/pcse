@@ -179,6 +179,7 @@ class OpenMeteoWeatherDataProvider(WeatherDataProvider):
             "end_date": self.format_date(self._get_end_date()),
             "daily": self.daily_variables,
             "hourly": self.hourly_variables,
+            "wind_speed_unit": "ms",  # OpenMeteo returns km/h by default
             "timezone": self.timezone,
             "model": self.model,
         }
