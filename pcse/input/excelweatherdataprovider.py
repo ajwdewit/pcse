@@ -3,6 +3,7 @@
 # Allard de Wit (allard.dewit@wur.nl), March 2024
 """A weather data provider reading its data from Excel files.
 """
+import hashlib
 import os
 import openpyxl
 
@@ -112,6 +113,7 @@ class ExcelWeatherDataProvider(WeatherDataProvider):
             self._read_header(sheet)
             self._read_site_characteristics(sheet)
             self._read_observations(sheet)
+            book.close()
 
             self._write_cache_file(self.fp_xls_fname)
 
@@ -230,11 +232,15 @@ class ExcelWeatherDataProvider(WeatherDataProvider):
 
     def _get_cache_filename(self, xls_fname):
         """Constructs the filename used for cache files given xls_fname
+
+        All cache files are stored in one folder, so a hash of the full path is included
+        to keep files with the same name in different folders apart.
         """
         basename = os.path.basename(xls_fname)
         filename, ext = os.path.splitext(basename)
 
-        tmp = "%s_%s.cache" % (self.__class__.__name__, filename)
+        path_hash = hashlib.sha256(os.fsencode(os.path.abspath(xls_fname))).hexdigest()[:16]
+        tmp = "%s_%s_%s.cache" % (self.__class__.__name__, filename, path_hash)
         cache_filename = os.path.join(settings.METEO_CACHE_DIR, tmp)
         return cache_filename
 

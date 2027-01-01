@@ -1,19 +1,31 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) 2004-2024 Wageningen Environmental Research, Wageningen-UR
-"""Tests for the geographic cache-key logic of the online weather providers.
+"""Tests for the cache-key logic of the weather providers.
 
-These tests exercise ``_get_cache_filename`` in isolation, without performing
-any network request, by building bare provider instances with
-``object.__new__``. They guard against coordinate binning bugs where two
-distinct locations on opposite sides of the equator or prime meridian would
-collide onto the same cache key.
+The tests for the online providers exercise ``_get_cache_filename`` in
+isolation, without performing any network request, by building bare provider
+instances with ``object.__new__``. They guard against coordinate binning bugs
+where two distinct locations on opposite sides of the equator or prime meridian
+would collide onto the same cache key.
+
+The tests for the CSV and Excel providers read two files that have the same name
+but are located in different folders.
 """
+import datetime as dt
 import os
+import tempfile
 import unittest
+from unittest import mock
+
+import openpyxl
+
 makeSuite = unittest.defaultTestLoader.loadTestsFromTestCase
 
 from ..input.nasapower import NASAPowerWeatherDataProvider
 from ..input.openmeteo import OpenMeteoWeatherDataProvider
+from ..input.csvweatherdataprovider import CSVWeatherDataProvider
+from ..input.excelweatherdataprovider import ExcelWeatherDataProvider
+from ..settings import settings
 
 
 class _CacheKeyTestMixin:
@@ -75,11 +87,87 @@ class Test_OpenMeteoCacheKey(_CacheKeyTestMixin, unittest.TestCase):
     provider_cls = OpenMeteoWeatherDataProvider
 
 
+class _FileCacheTestMixin:
+    """Shared tests for the providers that read a file and cache its contents.
+
+    Subclasses must set ``provider_cls`` and ``fname`` and implement ``write_file``.
+    """
+    provider_cls = None
+    fname = None
+
+    def setUp(self):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        cache_dir = os.path.join(tmpdir.name, "cache")
+        os.mkdir(cache_dir)
+        patcher = mock.patch.object(settings, "METEO_CACHE_DIR", cache_dir)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.files = {}
+        for latitude in (52.0, 37.0):
+            folder = os.path.join(tmpdir.name, "site_%i" % latitude)
+            os.mkdir(folder)
+            fname = os.path.join(folder, self.fname)
+            self.write_file(fname, latitude)
+            # Make the file older than any cache file written during the test
+            os.utime(fname, (1.0e9, 1.0e9))
+            self.files[latitude] = fname
+
+    def test_same_name_in_different_folders(self):
+        """Each file must return its own data, also when it is read from the cache."""
+        for _ in range(2):
+            for latitude, fname in self.files.items():
+                self.assertEqual(self.provider_cls(fname).latitude, latitude)
+
+    def test_cache_is_used_for_same_file(self):
+        """Reading a file again must find the cache file that was written before."""
+        fname = self.files[52.0]
+        provider = self.provider_cls(fname)
+        self.assertIsNotNone(provider._find_cache_file(fname))
+
+
+class Test_CSVCacheKey(_FileCacheTestMixin, unittest.TestCase):
+    provider_cls = CSVWeatherDataProvider
+    fname = "weather.csv"
+
+    def write_file(self, fname, latitude):
+        with open(fname, "w") as fp:
+            fp.write(
+                "## Site Characteristics\n"
+                "Country = 'x'; Station = 'x'; Description = 'x'; Source = 'x'; Contact = 'x'\n"
+                "Longitude = 5.0; Latitude = %f; Elevation = 7; AngstromA = 0.18; "
+                "AngstromB = 0.55; HasSunshine = False\n"
+                "## Daily weather observations (missing values are NaN)\n"
+                "DAY,IRRAD,TMIN,TMAX,VAP,WIND,RAIN,SNOWDEPTH\n"
+                "20040601,20000,10,20,1.2,2.0,0,NaN\n" % latitude)
+
+
+class Test_ExcelCacheKey(_FileCacheTestMixin, unittest.TestCase):
+    provider_cls = ExcelWeatherDataProvider
+    fname = "weather.xlsx"
+
+    def write_file(self, fname, latitude):
+        book = openpyxl.Workbook()
+        sheet = book.active
+        sheet["B7"] = -999
+        rows = {9: [5.0, latitude, 7, 0.18, 0.55, False],
+                11: ["DAY", "IRRAD", "TMIN", "TMAX", "VAP", "WIND", "RAIN", "SNOWDEPTH"],
+                13: [dt.datetime(2004, 6, 1), 20000, 10, 20, 1.2, 2.0, 0, -999],
+                14: [dt.datetime(2004, 6, 2), 20000, 10, 20, 1.2, 2.0, 0, -999]}
+        for row, values in rows.items():
+            for column, value in enumerate(values, start=1):
+                sheet.cell(row=row, column=column, value=value)
+        book.save(fname)
+
+
 def suite():
     """This defines all the tests of a module"""
     suite = unittest.TestSuite()
     suite.addTest(makeSuite(Test_NASAPowerCacheKey))
     suite.addTest(makeSuite(Test_OpenMeteoCacheKey))
+    suite.addTest(makeSuite(Test_CSVCacheKey))
+    suite.addTest(makeSuite(Test_ExcelCacheKey))
     return suite
 
 

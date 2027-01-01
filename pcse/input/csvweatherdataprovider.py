@@ -4,6 +4,7 @@
 # and Zacharias Steinmetz (stei4785@uni-landau.de), Aug 2015
 """A weather data provider reading its data from CSV files.
 """
+import hashlib
 import os
 import datetime as dt
 import csv
@@ -250,11 +251,15 @@ class CSVWeatherDataProvider(WeatherDataProvider):
 
     def _get_cache_filename(self, csv_fname):
         """Constructs the filename used for cache files given csv_fname
+
+        All cache files are stored in one folder, so a hash of the full path is included
+        to keep files with the same name in different folders apart.
         """
         basename = os.path.basename(csv_fname)
         filename, ext = os.path.splitext(basename)
 
-        tmp = "%s_%s.cache" % (self.__class__.__name__, filename)
+        path_hash = hashlib.sha256(os.fsencode(os.path.abspath(csv_fname))).hexdigest()[:16]
+        tmp = "%s_%s_%s.cache" % (self.__class__.__name__, filename, path_hash)
         cache_filename = os.path.join(settings.METEO_CACHE_DIR, tmp)
         return cache_filename
 
